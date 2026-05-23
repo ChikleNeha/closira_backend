@@ -1,0 +1,146 @@
+### Closira Enquiry API — HTTP Test File
+### Use with VS Code REST Client extension or any .http-compatible tool
+### Base URL: http://localhost:8000
+
+@baseUrl = http://localhost:8000
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. Health Check
+# ─────────────────────────────────────────────────────────────────────────────
+
+### GET /health — confirm API and database are running
+GET {{baseUrl}}/health
+Accept: application/json
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. Create Enquiry (WhatsApp - Pricing Question)
+# ─────────────────────────────────────────────────────────────────────────────
+
+### POST /enquiry — pricing question via WhatsApp
+# Returns a job_id immediately. Background task will match SOP: pricing_question.
+POST {{baseUrl}}/enquiry
+Content-Type: application/json
+
+{
+  "channel": "whatsapp",
+  "customer_name": "Sarah M.",
+  "message": "Hi, I'd like to know about your pricing plans and cost details."
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. Create Enquiry (Email - Complaint → auto-escalation)
+# ─────────────────────────────────────────────────────────────────────────────
+
+### POST /enquiry — complaint via email
+# Background task will match SOP: complaint.
+POST {{baseUrl}}/enquiry
+Content-Type: application/json
+
+{
+  "channel": "email",
+  "customer_name": "Rahul D.",
+  "message": "This is completely unacceptable. I am frustrated and want a refund immediately."
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. Create Enquiry (Call - No SOP match → auto-escalated)
+# ─────────────────────────────────────────────────────────────────────────────
+
+### POST /enquiry — unmatched message, triggers auto-escalation
+POST {{baseUrl}}/enquiry
+Content-Type: application/json
+
+{
+  "channel": "call",
+  "customer_name": "Unknown Caller",
+  "message": "zxcvbnm asdfghjkl qwerty"
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. Schedule Follow-up
+# Replace ENQUIRY_ID below with a job_id from step 2 or 3
+# ─────────────────────────────────────────────────────────────────────────────
+
+@enquiryId = REPLACE_WITH_JOB_ID
+
+### POST /enquiry/{id}/followup — schedule a follow-up in 30 minutes
+POST {{baseUrl}}/enquiry/{{enquiryId}}/followup
+Content-Type: application/json
+
+{
+  "delay_minutes": 30,
+  "message_template": "Hi {name}, just following up on your enquiry. Can we help with anything?"
+}
+
+###
+
+### POST /enquiry/{id}/followup — minimal (no message template)
+POST {{baseUrl}}/enquiry/{{enquiryId}}/followup
+Content-Type: application/json
+
+{
+  "delay_minutes": 60
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 6. Escalate Enquiry
+# ─────────────────────────────────────────────────────────────────────────────
+
+### POST /enquiry/{id}/escalate — manually escalate to a human agent
+POST {{baseUrl}}/enquiry/{{enquiryId}}/escalate
+Content-Type: application/json
+
+{
+  "reason": "Customer is very upset and has requested to speak with a manager directly."
+}
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 7. Get Enquiry History
+# ─────────────────────────────────────────────────────────────────────────────
+
+### GET /enquiry/{id}/history — full conversation history and timeline
+GET {{baseUrl}}/enquiry/{{enquiryId}}/history
+Accept: application/json
+
+###
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Edge Cases
+# ─────────────────────────────────────────────────────────────────────────────
+
+### 404 — unknown enquiry ID
+GET {{baseUrl}}/enquiry/nonexistent-id-12345/history
+
+###
+
+### 422 — invalid channel value
+POST {{baseUrl}}/enquiry
+Content-Type: application/json
+
+{
+  "channel": "telegram",
+  "customer_name": "Test",
+  "message": "Hello"
+}
+
+###
+
+### 409 — escalating an already-escalated enquiry (run escalate twice on same ID)
+POST {{baseUrl}}/enquiry/{{enquiryId}}/escalate
+Content-Type: application/json
+
+{
+  "reason": "Duplicate escalation attempt — should return 409."
+}
