@@ -77,9 +77,9 @@ See `api_tests.http` for ready-to-run example requests (open in VS Code with the
 
 **Choice rationale:** SQLite was chosen over PostgreSQL for this prototype because:
 
-1. **Zero setup** — no Docker, no credentials, no separate service to start. Clone the repo, install requirements, and run. That's it.
-2. **Right size for the scope** — this is a single-process prototype. SQLite handles it perfectly.
-3. **Easy to swap later** — the SQLAlchemy ORM layer is database-agnostic. Switching to PostgreSQL in production means changing exactly one line in `app/core/database.py`:
+1. **Zero setup** : no Docker, no credentials, no separate service to start. Clone the repo, install requirements, and run. That's it.
+2. **Right size for the scope** : this is a single-process prototype. SQLite handles it perfectly.
+3. **Easy to swap later** : the SQLAlchemy ORM layer is database-agnostic. Switching to PostgreSQL in production means changing exactly one line in `app/core/database.py`:
    ```python
    # Change this:
    DATABASE_URL = "sqlite:///./closira.db"
@@ -103,9 +103,9 @@ See `api_tests.http` for ready-to-run example requests (open in VS Code with the
 | Monitoring | Logs only | Full task status, retries, dashboards (Flower) |
 | Best for | Low-volume, fast, non-critical background work | High-volume or mission-critical async jobs |
 
-**Why BackgroundTasks here:** The SOP matching task is fast (pure keyword matching, no network or disk I/O) and non-critical — if the process crashes after an enquiry is created, the enquiry record still exists, it just won't have a matched SOP yet. BackgroundTasks keeps the entire project self-contained with no external dependencies.
+**Why BackgroundTasks here:** The SOP matching task is fast (pure keyword matching, no network or disk I/O) and non-critical, if the process crashes after an enquiry is created, the enquiry record still exists, it just won't have a matched SOP yet. BackgroundTasks keeps the entire project self-contained with no external dependencies.
 
-**When to switch to Celery:** If Closira needs guaranteed delivery (tasks must not be lost), automatic retries on failure, or the ability to scale workers independently — Celery with Redis is the right move. The task logic in `app/services/tasks.py` is already isolated in its own function, so migrating would require no structural change to the rest of the codebase.
+**When to switch to Celery:** If Closira needs guaranteed delivery (tasks must not be lost), automatic retries on failure, or the ability to scale workers independently, Celery with Redis is the right move. The task logic in `app/services/tasks.py` is already isolated in its own function, so migrating would require no structural change to the rest of the codebase.
 
 ---
 
@@ -221,12 +221,12 @@ closira-backend/
 
 ## Trade-offs and Known Limitations
 
-1. **No authentication or multi-tenancy** — There is no API key, JWT, or tenant isolation. In production, every table should have a `tenant_id` column and all queries should be scoped to it. Left as a stub-ready gap here to avoid obscuring the core logic with fake auth.
+1. **No authentication or multi-tenancy** : There is no API key, JWT, or tenant isolation. In production, every table should have a `tenant_id` column and all queries should be scoped to it. Left as a stub-ready gap here to avoid obscuring the core logic with fake auth.
 
-2. **Follow-ups are recorded but not dispatched** — The `followups` table stores the scheduled time, but nothing actually sends a message at that time. A production system would add a scheduler (Celery Beat or APScheduler) that polls for due follow-ups and delivers them via the appropriate channel.
+2. **Follow-ups are recorded but not dispatched** : The `followups` table stores the scheduled time, but nothing actually sends a message at that time. A production system would add a scheduler (Celery Beat or APScheduler) that polls for due follow-ups and delivers them via the appropriate channel.
 
 3. **No channel adapters** — WhatsApp, email, and call are accepted as input values, but there is no integration with Twilio, SendGrid, or any telephony provider. These would plug in at the delivery layer.
 
-4. **SQLite for development only** — See the database section. One-line change to switch to PostgreSQL.
+4. **SQLite for development only** : See the database section. One-line change to switch to PostgreSQL.
 
-5. **Keyword-only SOP matching** — No semantic understanding. A production system would use vector embeddings or a fine-tuned classifier for more accurate matching.
+5. **Keyword-only SOP matching** : No semantic understanding. A production system would use vector embeddings or a fine-tuned classifier for more accurate matching.
