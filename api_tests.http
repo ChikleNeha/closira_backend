@@ -19,7 +19,7 @@ Accept: application/json
 # ─────────────────────────────────────────────────────────────────────────────
 
 ### POST /enquiry — pricing question via WhatsApp
-# Returns a job_id immediately. Background task will match SOP: pricing_question.
+# Returns an enquiry_id immediately. Background task will match SOP: pricing_question.
 POST {{baseUrl}}/enquiry
 Content-Type: application/json
 
@@ -32,7 +32,7 @@ Content-Type: application/json
 ###
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Create Enquiry (Email - Complaint → auto-escalation)
+# 3. Create Enquiry (Email - Complaint)
 # ─────────────────────────────────────────────────────────────────────────────
 
 ### POST /enquiry — complaint via email
@@ -65,11 +65,18 @@ Content-Type: application/json
 ###
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 5. Schedule Follow-up
-# Replace ENQUIRY_ID below with a job_id from step 2 or 3
+# HOW TO USE STEPS 5–7:
+# 1. Run any POST /enquiry above (step 2, 3, or 4)
+# 2. Copy the "enquiry_id" value from the response
+# 3. Paste it below, replacing REPLACE_WITH_ENQUIRY_ID
+# 4. Save the file — all requests below will use it automatically
 # ─────────────────────────────────────────────────────────────────────────────
 
-@enquiryId = REPLACE_WITH_JOB_ID
+@enquiryId = REPLACE_WITH_ENQUIRY_ID
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. Schedule Follow-up
+# ─────────────────────────────────────────────────────────────────────────────
 
 ### POST /enquiry/{id}/followup — schedule a follow-up in 30 minutes
 POST {{baseUrl}}/enquiry/{{enquiryId}}/followup
@@ -125,7 +132,7 @@ GET {{baseUrl}}/enquiry/nonexistent-id-12345/history
 
 ###
 
-### 422 — invalid channel value
+### 422 — invalid channel value (telegram is not accepted)
 POST {{baseUrl}}/enquiry
 Content-Type: application/json
 
@@ -137,7 +144,7 @@ Content-Type: application/json
 
 ###
 
-### 409 — escalating an already-escalated enquiry (run escalate twice on same ID)
+### 409 — escalating an already-escalated enquiry (run after step 6)
 POST {{baseUrl}}/enquiry/{{enquiryId}}/escalate
 Content-Type: application/json
 

@@ -67,7 +67,7 @@ class EscalateCreate(BaseModel):
 # ── Response Schemas ─────────────────────────────────────────────────────────
 
 class EnquiryCreatedResponse(BaseModel):
-    job_id: str = Field(..., description="Unique enquiry/job ID — use this for all follow-up calls")
+    enquiry_id: str = Field(..., description="Unique enquiry ID — use this in all subsequent calls (/followup, /escalate, /history)")
     message: str = Field(..., example="Enquiry received. Processing in background.")
 
 

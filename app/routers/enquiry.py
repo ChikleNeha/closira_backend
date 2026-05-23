@@ -66,7 +66,7 @@ def create_enquiry(
     background_tasks.add_task(process_enquiry_task, enquiry.id, db)
 
     return EnquiryCreatedResponse(
-        job_id=enquiry.id,
+        enquiry_id=enquiry.id,
         message="Enquiry received. Processing in background.",
     )
 
@@ -84,7 +84,7 @@ def create_enquiry(
     ),
 )
 def schedule_followup(
-    enquiry_id: str = Path(..., description="The enquiry job ID"),
+    enquiry_id: str = Path(..., description="The enquiry ID returned from POST /enquiry"),
     payload: FollowUpCreate = ...,
     db: Session = Depends(get_db),
 ):
@@ -140,7 +140,7 @@ def schedule_followup(
     ),
 )
 def escalate_enquiry(
-    enquiry_id: str = Path(..., description="The enquiry job ID"),
+    enquiry_id: str = Path(..., description="The enquiry ID returned from POST /enquiry"),
     payload: EscalateCreate = ...,
     db: Session = Depends(get_db),
 ):
@@ -192,7 +192,7 @@ def escalate_enquiry(
     ),
 )
 def get_enquiry_history(
-    enquiry_id: str = Path(..., description="The enquiry job ID"),
+    enquiry_id: str = Path(..., description="The enquiry ID returned from POST /enquiry"),
     db: Session = Depends(get_db),
 ):
     enquiry = _get_enquiry_or_404(enquiry_id, db)

@@ -64,12 +64,12 @@ def test_health_check(client):
 
 # ── POST /enquiry ─────────────────────────────────────────────────────────────
 
-def test_create_enquiry_returns_job_id(client):
+def test_create_enquiry_returns_enquiry_id(client):
     res = create_enquiry(client)
     assert res.status_code == 202
     data = res.json()
-    assert "job_id" in data
-    assert len(data["job_id"]) > 0
+    assert "enquiry_id" in data
+    assert len(data["enquiry_id"]) > 0
 
 
 def test_create_enquiry_all_channels(client):
@@ -99,9 +99,9 @@ def test_create_enquiry_sop_matched_for_pricing(client):
         "message": "What are your pricing plans and rates?",
     })
     assert res.status_code == 202
-    job_id = res.json()["job_id"]
+    enquiry_id = res.json()["enquiry_id"]
 
-    history = client.get(f"/enquiry/{job_id}/history").json()
+    history = client.get(f"/enquiry/{enquiry_id}/history").json()
     assert history["sop_matched"] == "pricing_question"
     assert history["suggested_response"] is not None
 
@@ -112,8 +112,8 @@ def test_create_enquiry_sop_matched_for_complaint(client):
         "customer_name": "Angry User",
         "message": "I am very unhappy and frustrated, I want a refund!",
     })
-    job_id = res.json()["job_id"]
-    history = client.get(f"/enquiry/{job_id}/history").json()
+    enquiry_id = res.json()["enquiry_id"]
+    history = client.get(f"/enquiry/{enquiry_id}/history").json()
     assert history["sop_matched"] == "complaint"
 
 
@@ -123,8 +123,8 @@ def test_create_enquiry_no_sop_triggers_escalation(client):
         "customer_name": "Mystery User",
         "message": "asdfjkl qwerty zxcvb",  # gibberish — no SOP match
     })
-    job_id = res.json()["job_id"]
-    history = client.get(f"/enquiry/{job_id}/history").json()
+    enquiry_id = res.json()["enquiry_id"]
+    history = client.get(f"/enquiry/{enquiry_id}/history").json()
     assert history["status"] == "escalated"
     assert history["sop_matched"] is None
 
@@ -132,11 +132,11 @@ def test_create_enquiry_no_sop_triggers_escalation(client):
 # ── GET /enquiry/{id}/history ─────────────────────────────────────────────────
 
 def test_get_history_returns_timeline(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.get(f"/enquiry/{job_id}/history")
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.get(f"/enquiry/{enquiry_id}/history")
     assert res.status_code == 200
     data = res.json()
-    assert data["id"] == job_id
+    assert data["id"] == enquiry_id
     assert isinstance(data["timeline"], list)
     assert len(data["timeline"]) >= 1  # At minimum: created
 
@@ -149,27 +149,27 @@ def test_get_history_not_found(client):
 # ── POST /enquiry/{id}/followup ───────────────────────────────────────────────
 
 def test_schedule_followup_success(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.post(f"/enquiry/{job_id}/followup", json={
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.post(f"/enquiry/{enquiry_id}/followup", json={
         "delay_minutes": 60,
         "message_template": "Hi {name}, following up!",
     })
     assert res.status_code == 201
     data = res.json()
-    assert data["enquiry_id"] == job_id
+    assert data["enquiry_id"] == enquiry_id
     assert "followup_id" in data
     assert "scheduled_at" in data
 
 
 def test_schedule_followup_without_template(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.post(f"/enquiry/{job_id}/followup", json={"delay_minutes": 15})
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.post(f"/enquiry/{enquiry_id}/followup", json={"delay_minutes": 15})
     assert res.status_code == 201
 
 
 def test_schedule_followup_invalid_delay(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.post(f"/enquiry/{job_id}/followup", json={"delay_minutes": 0})
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.post(f"/enquiry/{enquiry_id}/followup", json={"delay_minutes": 0})
     assert res.status_code == 422
 
 
@@ -181,8 +181,8 @@ def test_schedule_followup_not_found(client):
 # ── POST /enquiry/{id}/escalate ───────────────────────────────────────────────
 
 def test_escalate_success(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.post(f"/enquiry/{job_id}/escalate", json={
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.post(f"/enquiry/{enquiry_id}/escalate", json={
         "reason": "Customer is very unhappy and requesting a manager.",
     })
     assert res.status_code == 200
@@ -191,15 +191,15 @@ def test_escalate_success(client):
 
 
 def test_escalate_already_escalated(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    client.post(f"/enquiry/{job_id}/escalate", json={"reason": "First escalation"})
-    res = client.post(f"/enquiry/{job_id}/escalate", json={"reason": "Second attempt"})
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    client.post(f"/enquiry/{enquiry_id}/escalate", json={"reason": "First escalation"})
+    res = client.post(f"/enquiry/{enquiry_id}/escalate", json={"reason": "Second attempt"})
     assert res.status_code == 409
 
 
 def test_escalate_missing_reason(client):
-    job_id = create_enquiry(client).json()["job_id"]
-    res = client.post(f"/enquiry/{job_id}/escalate", json={})
+    enquiry_id = create_enquiry(client).json()["enquiry_id"]
+    res = client.post(f"/enquiry/{enquiry_id}/escalate", json={})
     assert res.status_code == 422
 
 
